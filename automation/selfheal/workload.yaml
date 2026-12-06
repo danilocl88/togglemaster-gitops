@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: selfheal-runner
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: selfheal-auth
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [auth-service]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: selfheal-auth
+subjects:
+  - kind: ServiceAccount
+    name: selfheal-runner
+    namespace: togglemaster
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: selfheal-auth
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selfheal
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: selfheal}
+  template:
+    metadata:
+      labels: {app: selfheal}
+    spec:
+      serviceAccountName: selfheal-runner
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: selfheal
+          image: python:3.11-slim
+          command: ["python", "/app/server.py"]
+          env:
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - {name: PYTHONUNBUFFERED, value: "1"}
+            - {name: SELFHEAL_ENABLED, value: "false"}
+            - name: SELFHEAL_TOKEN
+              valueFrom:
+                secretKeyRef: {name: selfheal-webhook, key: SELFHEAL_TOKEN}
+          ports: [{name: http, containerPort: 8080}]
+          volumeMounts: [{name: code, mountPath: /app, readOnly: true}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+      volumes:
+        - name: code
+          configMap: {name: selfheal-code}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: selfheal
+spec:
+  type: ClusterIP
+  selector: {app: selfheal}
+  ports: [{name: http, port: 8080, targetPort: http}]

@@ -1,0 +1,15 @@
+# Reference patch for the EXISTING Argo CD application managing the five services.
+# Apply using kubectl patch application <existing-app> -n argocd --type merge --patch-file <file>
+# Preserve any existing ignoreDifferences/syncOptions entries when integrating.
+spec:
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: auth-service
+      namespace: togglemaster
+      jsonPointers:
+        - /metadata/annotations/selfheal.togglemaster~1incident
+        - /metadata/annotations/selfheal.togglemaster~1last-run
+        - /spec/template/metadata/annotations/kubectl.kubernetes.io~1restartedAt
+  syncPolicy:
+    syncOptions: [RespectIgnoreDifferences=true]

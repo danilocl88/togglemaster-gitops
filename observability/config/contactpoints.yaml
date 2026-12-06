@@ -1,0 +1,55 @@
+{
+  "apiVersion": 1,
+  "contactPoints": [
+    {
+      "orgId": 1,
+      "name": "ops-and-heal",
+      "receivers": [
+        {
+          "uid": "tm-pagerduty",
+          "type": "pagerduty",
+          "settings": {
+            "integrationKey": "$PAGERDUTY_ROUTING_KEY",
+            "severity": "critical",
+            "class": "AuthHigh5xx",
+            "component": "auth-service"
+          }
+        },
+        {
+          "uid": "tm-discord",
+          "type": "discord",
+          "settings": {
+            "url": "$DISCORD_WEBHOOK_URL",
+            "title": "{{ .CommonLabels.alertname }} — {{ .Status }}",
+            "message": "{{ range .Alerts }}Serviço: {{ .Labels.service_name }} | Namespace: {{ .Labels.namespace }} | Severidade: {{ .Labels.severity }} | Início: {{ .StartsAt }} | {{ .Annotations.summary }} | {{ .DashboardURL }}\n{{ end }}"
+          }
+        },
+        {
+          "uid": "tm-selfheal",
+          "type": "webhook",
+          "disableResolveMessage": true,
+          "settings": {
+            "url": "http://selfheal.togglemaster.svc.cluster.local:8080/alert",
+            "httpMethod": "POST",
+            "authorization_scheme": "Bearer",
+            "authorization_credentials": "$SELFHEAL_TOKEN"
+          }
+        }
+      ]
+    },
+    {
+      "orgId": 1,
+      "name": "tm-diagnostics",
+      "receivers": [
+        {
+          "uid": "tm-diag-discord",
+          "type": "discord",
+          "settings": {
+            "url": "$DISCORD_WEBHOOK_URL",
+            "message": "{{ template \"default.message\" . }}"
+          }
+        }
+      ]
+    }
+  ]
+}
