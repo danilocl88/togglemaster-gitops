@@ -1,0 +1,34 @@
+name: Fase 4 - static validation
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Render Kustomize and validate Python
+        run: |
+          set -eu
+          kubectl kustomize platform/applications >/tmp/applications.yaml
+          kubectl kustomize observability >/tmp/observability.yaml
+          kubectl kustomize automation/selfheal >/tmp/selfheal.yaml
+          python3 -m py_compile automation/selfheal/server.py
+          python3 -m json.tool observability/config/dashboard.json >/dev/null
+      - name: Render Helm charts
+        run: |
+          set -eu
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm repo add grafana https://grafana.github.io/helm-charts
+          helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+          helm repo update
+          helm template kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 77.0.0 -n monitoring -f observability/values/kube-prometheus-stack.yaml >/tmp/prometheus.yaml
+          helm template loki grafana/loki --version 6.46.0 -n monitoring -f observability/values/loki.yaml >/tmp/loki.yaml
+          for release in otel-agent otel-gateway; do
+            helm template "$release" open-telemetry/opentelemetry-collector --version 0.139.0 -n monitoring -f "observability/values/$release.yaml" >"/tmp/$release.yaml"
+          done

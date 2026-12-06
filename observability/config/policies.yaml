@@ -1,0 +1,48 @@
+{
+  "apiVersion": 1,
+  "policies": [
+    {
+      "orgId": 1,
+      "receiver": "tm-diagnostics",
+      "group_by": [
+        "alertname",
+        "service_name"
+      ],
+      "group_wait": "10s",
+      "group_interval": "1m",
+      "repeat_interval": "30m",
+      "routes": [
+        {
+          "receiver": "ops-and-heal",
+          "object_matchers": [
+            [
+              "alertname",
+              "=",
+              "AuthHigh5xx"
+            ],
+            [
+              "selfheal",
+              "=",
+              "true"
+            ],
+            [
+              "namespace",
+              "=",
+              "togglemaster"
+            ],
+            [
+              "environment",
+              "=",
+              "academy"
+            ],
+            [
+              "service_name",
+              "=",
+              "auth-service"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

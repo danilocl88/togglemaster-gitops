@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: togglemaster-dashboard
+    files: [dashboard.json]
+    options:
+      labels: {grafana_dashboard: "1"}
+  - name: togglemaster-alerting
+    files: [rules.yaml, contactpoints.yaml, policies.yaml]
+    options:
+      labels: {grafana_alert: "1"}

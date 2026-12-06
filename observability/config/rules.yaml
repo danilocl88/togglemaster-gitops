@@ -1,0 +1,95 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "togglemaster-http",
+      "folder": "ToggleMaster",
+      "interval": "30s",
+      "rules": [
+        {
+          "uid": "tm-auth-high5xx",
+          "title": "AuthHigh5xx",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "(100 * (sum(increase(togglemaster_http_requests_total{service_name=\"auth-service\",code=~\"5..\"}[5m])) or 0 * sum(increase(togglemaster_http_requests_total{service_name=\"auth-service\"}[5m]))) / clamp_min(sum(increase(togglemaster_http_requests_total{service_name=\"auth-service\"}[5m])), 1)) * (sum(increase(togglemaster_http_requests_total{service_name=\"auth-service\"}[5m])) >= bool 100)",
+                "instant": true,
+                "range": false,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                }
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        5
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "2m",
+          "annotations": {
+            "summary": "HTTP 5xx > 5% com >=100 requisições em 5m por 2m",
+            "description": "Auth-service degradado; verificar logs e rollout.",
+            "__dashboardUid__": "togglemaster-health",
+            "__panelId__": "5"
+          },
+          "labels": {
+            "service_name": "auth-service",
+            "namespace": "togglemaster",
+            "environment": "academy",
+            "severity": "critical",
+            "selfheal": "true"
+          },
+          "isPaused": false
+        }
+      ]
+    }
+  ]
+}
