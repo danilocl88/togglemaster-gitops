@@ -34,6 +34,11 @@
               "environment",
               "=",
               "academy"
+            ],
+            [
+              "service_name",
+              "=",
+              "auth-service"
             ]
           ]
         }
